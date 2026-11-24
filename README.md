@@ -1,0 +1,1 @@
+# Nifty500-auto-scanner
