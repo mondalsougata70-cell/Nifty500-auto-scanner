@@ -1,0 +1,35 @@
+
+{
+  "scanner_name": "Nifty 500 Auto Swing Scanner",
+  "timezone": "Asia/Kolkata",
+  "market": "NSE",
+  "timeframe": "1d",
+  "ema_periods": [5, 10, 20, 50, 200],
+  "scan_all_ema_crossovers": true,
+  "scan_bullish": true,
+  "scan_bearish": true,
+  "scan_ema_alignment": true,
+  "rsi_period": 14,
+  "bullish_rsi_min": 55,
+  "bullish_rsi_max": 75,
+  "bearish_rsi_min": 25,
+  "bearish_rsi_max": 45,
+  "post_crossover_candles": 3,
+  "scan_bullish_patterns": true,
+  "scan_bearish_patterns": true,
+  "scan_breakouts": true,
+  "scan_breakdowns": true,
+  "scan_retests": true,
+  "volume_average_period": 20,
+  "volume_good_ratio": 1.2,
+  "volume_strong_ratio": 1.5,
+  "include_weak_volume_signals": true,
+  "risk_per_trade_percent": 1,
+  "minimum_risk_reward": 2,
+  "telegram_enabled": true,
+  "report_times_ist": [
+    "08:30",
+    "09:00",
+    "16:00"
+  ]
+}
