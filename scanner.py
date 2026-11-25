@@ -272,7 +272,7 @@ def analyze(symbol, raw):
     )
 
     # Require a directional trigger plus supporting evidence.
-    if score < 4:
+    if score < 6:
         return None
 
     risk_distance = 1.5 * atr
