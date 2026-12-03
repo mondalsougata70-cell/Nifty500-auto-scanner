@@ -2,6 +2,9 @@ name: Nifty 500 Auto Scanner
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/scanner.yml'
   schedule:
     - cron: '0 3 * * 1-5'
     - cron: '30 3 * * 1-5'
@@ -26,7 +29,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: pip
 
       - name: Install dependencies
         run: pip install -r requirements.txt
@@ -35,4 +37,4 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scanner.py
+        run: python -u scanner.py
