@@ -3,12 +3,14 @@ name: Nifty 500 Auto Scanner
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - '.github/workflows/scanner.yml'
   schedule:
-    - cron: '0 3 * * 1-5'
-    - cron: '30 3 * * 1-5'
-    - cron: '30 10 * * 1-5'
+    # Off-peak UTC minutes to reduce scheduled-run delays (IST: 08:33, 08:57, 16:07).
+    - cron: '3 3 * * 1-5'
+    - cron: '27 3 * * 1-5'
+    - cron: '37 10 * * 1-5'
 
 permissions:
   contents: read
