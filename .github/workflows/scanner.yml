@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/scanner.yml'
+      - '.scanner-recovery'
   schedule:
     # Off-peak UTC minutes to reduce scheduled-run delays (IST: 08:33, 08:57, 16:07).
     - cron: '3 3 * * 1-5'
@@ -33,10 +34,13 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: python -m pip install --retries 5 --timeout 30 -r requirements.txt
 
       - name: Run Nifty 500 scanner
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -u scanner.py
+      - name: Delivery status
+        if: failure()
+        run: echo '::error::Scanner failed before completing Telegram delivery; inspect logs or run again.'
