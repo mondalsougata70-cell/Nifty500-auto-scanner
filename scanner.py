@@ -23,16 +23,44 @@ MIN_HISTORY = 230
 OHLCV = ["Open", "High", "Low", "Close", "Volume"]
 
 
+class TelegramDeliveryError(RuntimeError):
+    pass
+
+
 def send_telegram(message):
     if not TOKEN or not CHAT_ID:
-        raise ValueError("Telegram credentials missing")
-    response = requests.post(
-        f"https://api.telegram.org/bot{TOKEN}/sendMessage",
-        json={"chat_id": CHAT_ID, "text": message[:4000]},
-        timeout=30
-    )
-    response.raise_for_status()
-
+        raise TelegramDeliveryError("Telegram credentials missing")
+    # Never print the request URL: it contains the bot token.
+    for attempt in range(4):
+        delay = 2 ** (attempt + 1)
+        try:
+            response = requests.post(
+                f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+                json={"chat_id": CHAT_ID, "text": message[:4000]},
+                timeout=30
+            )
+        except requests.RequestException:
+            if attempt == 3:
+                raise TelegramDeliveryError("Telegram network error after retries") from None
+        else:
+            if response.status_code == 200:
+                try:
+                    if response.json().get("ok") is True:
+                        return
+                except ValueError:
+                    pass
+                raise TelegramDeliveryError("Telegram did not acknowledge delivery")
+            if response.status_code == 429:
+                try:
+                    delay = max(delay, min(90, int(response.json().get("parameters", {}).get("retry_after", delay))))
+                except (ValueError, TypeError):
+                    pass
+            elif response.status_code < 500:
+                raise TelegramDeliveryError(f"Telegram HTTP {response.status_code}")
+            if attempt == 3:
+                raise TelegramDeliveryError(f"Telegram HTTP {response.status_code} after retries")
+        print(f"Telegram retry {attempt + 1}/3", flush=True)
+        time.sleep(delay)
 
 def get_symbols():
     url = "https://niftyindices.com/IndexConstituent/ind_nifty500list.csv"
@@ -364,7 +392,15 @@ def main():
     now = datetime.now(
         ZoneInfo("Asia/Kolkata")
     )
-    symbols = get_symbols()
+    for attempt in range(3):
+        try:
+            symbols = get_symbols()
+            break
+        except (requests.RequestException, ValueError) as exc:
+            if attempt == 2:
+                raise RuntimeError("Constituent download failed after retries") from None
+            print(f"Constituent download retry {attempt + 1}/2: {type(exc).__name__}", flush=True)
+            time.sleep(5 * (attempt + 1))
     results = []
     download_failures = []
     short_history = []
@@ -518,6 +554,9 @@ def main():
         "Daily-candle research watchlist, not trade orders."
     ])
 
+    if analyzed < 0.8 * len(symbols):
+        send_telegram(summary + "\n\n⚠️ INCOMPLETE SCAN: too little usable market data. No watchlist published; retry required.")
+        raise RuntimeError("Insufficient usable market data")
     send_telegram(summary)
 
     if not selected:
@@ -564,3 +603,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    print("TELEGRAM_DELIVERY_COMPLETE", flush=True)
